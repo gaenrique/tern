@@ -194,7 +194,21 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		languages:    &["typst"],
 		root_markers: &["typst.toml", ".git"],
 	},
+	ServerSpec {
+		name:         "csharp-ls",
+		binary:       "csharp-ls",
+		args:         &[],
+		languages:    &["csharp"],
+		// Only without a solution above the file: see [`SOLUTION_MARKERS`].
+		root_markers: &["*.csproj", ".git"],
+	},
 ];
+
+/// .NET solution files. The closest folder holding one is a C# file's
+/// workspace, over any nearer project folder: a server started at the project
+/// would miss the references other projects make to it.
+#[cfg(native)]
+const SOLUTION_MARKERS: &[&str] = &["*.sln", "*.slnx"];
 
 /// Maps a file path to its standard LSP `languageId`.
 #[must_use]
@@ -249,25 +263,48 @@ fn language_id_for_type(kind: stencil_filetype::FileType) -> Option<&'static str
 		F::Toml => "toml",
 		F::Markdown | F::Mdx => "markdown",
 		F::Typst => "typst",
+		F::CSharp => "csharp",
 		_ => return None,
 	})
 }
 
 /// Walks upward from `file`'s parent directory to find the closest ancestor
-/// containing any of `markers`. Falls back to `file`'s parent directory.
+/// containing any of `markers`. A `*.ext` marker is any file with that
+/// extension. Falls back to `file`'s parent directory.
 #[must_use]
 pub fn find_workspace_root(file: &Path, markers: &[&str]) -> PathBuf {
-	let start = if file.is_dir() {
+	let start = start_dir(file);
+	marked_ancestor(start, markers)
+		.unwrap_or(start)
+		.to_path_buf()
+}
+
+fn start_dir(file: &Path) -> &Path {
+	if file.is_dir() {
 		file
 	} else {
 		file.parent().unwrap_or(file)
-	};
-	for dir in start.ancestors() {
-		if markers.iter().any(|marker| dir.join(marker).exists()) {
-			return dir.to_path_buf();
-		}
 	}
-	start.to_path_buf()
+}
+
+fn marked_ancestor<'a>(start: &'a Path, markers: &[&str]) -> Option<&'a Path> {
+	start
+		.ancestors()
+		.find(|dir| markers.iter().any(|marker| holds(dir, marker)))
+}
+
+fn holds(dir: &Path, marker: &str) -> bool {
+	let Some(suffix) = marker.strip_prefix('*') else {
+		return dir.join(marker).exists();
+	};
+	std::fs::read_dir(dir).is_ok_and(|entries| {
+		entries.flatten().any(|entry| {
+			entry
+				.file_name()
+				.as_encoded_bytes()
+				.ends_with(suffix.as_bytes())
+		})
+	})
 }
 
 fn builtins(lang: &str) -> impl Iterator<Item = &'static ServerSpec> + '_ {
@@ -327,7 +364,22 @@ pub(crate) fn server_group(
 		ServerPreference::Custom(markers) => (format!("custom:{lang}"), markers),
 		ServerPreference::Builtin(spec) => (spec.name.to_owned(), spec.root_markers),
 	};
-	Some((name, find_workspace_root(file, markers)))
+	let solution = (lang == "csharp").then(|| solution_dir(file)).flatten();
+	let root = solution.map_or_else(|| find_workspace_root(file, markers), Path::to_path_buf);
+	Some((name, root))
+}
+
+/// The closest folder holding a solution, looked for up to the repository's
+/// root and never beyond it: a stray solution in a home folder must not become
+/// the workspace of every checkout below it.
+#[cfg(native)]
+fn solution_dir(file: &Path) -> Option<&Path> {
+	let start = start_dir(file);
+	let repository = marked_ancestor(start, &[".git"]);
+	start
+		.ancestors()
+		.take_while(|dir| repository.is_none_or(|root| dir.starts_with(root)))
+		.find(|dir| SOLUTION_MARKERS.iter().any(|marker| holds(dir, marker)))
 }
 
 /// Chooses the first installed candidate on the host, then one Zed downloaded
@@ -556,6 +608,7 @@ mod tests {
 		assert_eq!(language_id_for_path(Path::new("mod.mxx")), Some("cpp"));
 		assert_eq!(language_id_for_path(Path::new("mod.ccm")), Some("cpp"));
 		assert_eq!(language_id_for_path(Path::new("mod.cxxm")), Some("cpp"));
+		assert_eq!(language_id_for_path(Path::new("src/Program.cs")), Some("csharp"));
 		assert_eq!(language_id_for_path(Path::new("unknown.xyz")), None);
 	}
 
@@ -639,6 +692,52 @@ mod tests {
 		);
 		assert!(resolve_server("go", Path::new("/tmp"), &cfg, "".as_ref(), &zed).is_err());
 		let _ = std::fs::remove_dir_all(&data);
+	}
+
+	#[cfg(native)]
+	#[test]
+	fn csharp_workspace_prefers_the_solution_then_the_project() {
+		let base = tempfile::tempdir().unwrap();
+		let touch = |file: &str| {
+			let file = base.path().join(file);
+			std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+			std::fs::write(&file, "").unwrap();
+			file
+		};
+		touch("repo/.git/HEAD");
+		touch("repo/dotnet/App.slnx");
+		touch("repo/dotnet/Api/Api.csproj");
+		let in_solution = touch("repo/dotnet/Api/Controllers/Home.cs");
+		touch("repo/old/Old.sln");
+		let in_old_solution = touch("repo/old/Lib/Thing.cs");
+		touch("repo/loose/Tool/Tool.csproj");
+		let in_project = touch("repo/loose/Tool/src/Program.cs");
+		let script = touch("repo/scripts/run.cs");
+
+		let cfg = LspConfig { enabled: true, ..LspConfig::default() };
+		let root = |file: &Path| server_group(file, "csharp", &cfg).unwrap();
+		let at = |dir: &str| ("csharp-ls".to_owned(), base.path().join(dir));
+		assert_eq!(root(&in_solution), at("repo/dotnet"));
+		assert_eq!(root(&in_old_solution), at("repo/old"));
+		// No solution above: the nearest project, else the repository.
+		assert_eq!(root(&in_project), at("repo/loose/Tool"));
+		assert_eq!(root(&script), at("repo"));
+
+		// A solution outside the repository is someone else's.
+		touch("Stray.sln");
+		assert_eq!(root(&script), at("repo"));
+		assert_eq!(root(&in_project), at("repo/loose/Tool"));
+
+		// A custom command roots the same way.
+		let mut custom = cfg.clone();
+		custom.servers.insert("csharp".to_owned(), ServerOverride {
+			command: Some("my-server".to_owned()),
+			..ServerOverride::default()
+		});
+		assert_eq!(
+			server_group(&in_solution, "csharp", &custom),
+			Some(("custom:csharp".to_owned(), base.path().join("repo/dotnet")))
+		);
 	}
 
 	#[cfg(native)]

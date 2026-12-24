@@ -16,6 +16,7 @@ versions (`src/changelog.rs`).
 ### Added
 
 - **Sound while Tern is in front**: hear an agent in another pane waiting for you or ending its turn (Settings › Agents › Notifications, off by default)
+- **C# language server**: with csharp-ls installed, C# files get go to definition, completion, hover and diagnostics
 
 #### macOS
 
