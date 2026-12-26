@@ -18,6 +18,9 @@ pub struct ServerSpec {
 	pub args:         &'static [&'static str],
 	/// LSP language IDs handled by this server.
 	pub languages:    &'static [&'static str],
+	/// Markers of a workspace spanning several roots: the closest one up to the
+	/// repository's root wins over any nearer `root_markers`.
+	pub wide_markers: &'static [&'static str],
 	/// Workspace root marker files/directories searched upward from a file.
 	pub root_markers: &'static [&'static str],
 }
@@ -47,6 +50,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "rust-analyzer",
 		args:         &[],
 		languages:    &["rust"],
+		wide_markers: &[],
 		root_markers: &["Cargo.toml", "rust-project.json", ".git"],
 	},
 	ServerSpec {
@@ -54,6 +58,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "vtsls",
 		args:         &["--stdio"],
 		languages:    &["typescript", "typescriptreact", "javascript", "javascriptreact"],
+		wide_markers: &[],
 		root_markers: &["tsconfig.json", "jsconfig.json", "package.json", ".git"],
 	},
 	ServerSpec {
@@ -61,6 +66,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "typescript-language-server",
 		args:         &["--stdio"],
 		languages:    &["typescript", "typescriptreact", "javascript", "javascriptreact"],
+		wide_markers: &[],
 		root_markers: &["tsconfig.json", "jsconfig.json", "package.json", ".git"],
 	},
 	ServerSpec {
@@ -68,6 +74,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "basedpyright-langserver",
 		args:         &["--stdio"],
 		languages:    &["python"],
+		wide_markers: &[],
 		root_markers: &[
 			"pyproject.toml",
 			"pyrightconfig.json",
@@ -81,6 +88,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "pyright-langserver",
 		args:         &["--stdio"],
 		languages:    &["python"],
+		wide_markers: &[],
 		root_markers: &[
 			"pyproject.toml",
 			"pyrightconfig.json",
@@ -94,6 +102,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "pylsp",
 		args:         &[],
 		languages:    &["python"],
+		wide_markers: &[],
 		root_markers: &["pyproject.toml", "setup.py", "requirements.txt", ".git"],
 	},
 	ServerSpec {
@@ -101,6 +110,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "gopls",
 		args:         &[],
 		languages:    &["go", "gomod", "gowork"],
+		wide_markers: &[],
 		root_markers: &["go.work", "go.mod", ".git"],
 	},
 	ServerSpec {
@@ -108,6 +118,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "clangd",
 		args:         &[],
 		languages:    &["c", "cpp", "objc", "objcpp"],
+		wide_markers: &[],
 		root_markers: &["compile_commands.json", ".clangd", "CMakeLists.txt", "Makefile", ".git"],
 	},
 	ServerSpec {
@@ -115,6 +126,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "zls",
 		args:         &[],
 		languages:    &["zig"],
+		wide_markers: &[],
 		root_markers: &["build.zig", "build.zig.zon", ".git"],
 	},
 	ServerSpec {
@@ -122,6 +134,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "lua-language-server",
 		args:         &[],
 		languages:    &["lua", "luau"],
+		wide_markers: &[],
 		root_markers: &[".luarc.json", ".luarc.jsonc", ".stylua.toml", ".git"],
 	},
 	ServerSpec {
@@ -129,6 +142,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "nixd",
 		args:         &[],
 		languages:    &["nix"],
+		wide_markers: &[],
 		root_markers: &["flake.nix", "default.nix", "shell.nix", ".git"],
 	},
 	ServerSpec {
@@ -136,6 +150,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "nil",
 		args:         &[],
 		languages:    &["nix"],
+		wide_markers: &[],
 		root_markers: &["flake.nix", "default.nix", "shell.nix", ".git"],
 	},
 	ServerSpec {
@@ -143,6 +158,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "bash-language-server",
 		args:         &["start"],
 		languages:    &["shellscript"],
+		wide_markers: &[],
 		root_markers: &[".git"],
 	},
 	ServerSpec {
@@ -150,6 +166,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "vscode-html-language-server",
 		args:         &["--stdio"],
 		languages:    &["html"],
+		wide_markers: &[],
 		root_markers: &["package.json", ".git"],
 	},
 	ServerSpec {
@@ -157,6 +174,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "vscode-css-language-server",
 		args:         &["--stdio"],
 		languages:    &["css", "scss", "less"],
+		wide_markers: &[],
 		root_markers: &["package.json", ".git"],
 	},
 	ServerSpec {
@@ -164,6 +182,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "vscode-json-language-server",
 		args:         &["--stdio"],
 		languages:    &["json", "jsonc"],
+		wide_markers: &[],
 		root_markers: &["package.json", ".git"],
 	},
 	ServerSpec {
@@ -171,6 +190,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "yaml-language-server",
 		args:         &["--stdio"],
 		languages:    &["yaml"],
+		wide_markers: &[],
 		root_markers: &[".git"],
 	},
 	ServerSpec {
@@ -178,6 +198,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "taplo",
 		args:         &["lsp", "stdio"],
 		languages:    &["toml"],
+		wide_markers: &[],
 		root_markers: &["Cargo.toml", "pyproject.toml", ".taplo.toml", ".git"],
 	},
 	ServerSpec {
@@ -185,6 +206,7 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "marksman",
 		args:         &["server"],
 		languages:    &["markdown"],
+		wide_markers: &[],
 		root_markers: &[".marksman.toml", ".git"],
 	},
 	ServerSpec {
@@ -192,23 +214,20 @@ pub const BUILTIN_SERVERS: &[ServerSpec] = &[
 		binary:       "tinymist",
 		args:         &["lsp"],
 		languages:    &["typst"],
+		wide_markers: &[],
 		root_markers: &["typst.toml", ".git"],
 	},
 	ServerSpec {
 		name:         "csharp-ls",
 		binary:       "csharp-ls",
-		args:         &[],
+		args:         &["server", "--stdio"],
 		languages:    &["csharp"],
-		// Only without a solution above the file: see [`SOLUTION_MARKERS`].
+		// A server started at the project would miss the references other
+		// projects of its solution make to it.
+		wide_markers: &["*.sln", "*.slnx"],
 		root_markers: &["*.csproj", ".git"],
 	},
 ];
-
-/// .NET solution files. The closest folder holding one is a C# file's
-/// workspace, over any nearer project folder: a server started at the project
-/// would miss the references other projects make to it.
-#[cfg(native)]
-const SOLUTION_MARKERS: &[&str] = &["*.sln", "*.slnx"];
 
 /// Maps a file path to its standard LSP `languageId`.
 #[must_use]
@@ -268,41 +287,56 @@ fn language_id_for_type(kind: stencil_filetype::FileType) -> Option<&'static str
 	})
 }
 
-/// Walks upward from `file`'s parent directory to find the closest ancestor
-/// containing any of `markers`. A `*.ext` marker is any file with that
-/// extension. Falls back to `file`'s parent directory.
+/// Finds the workspace of `file`, walking upward from its parent directory.
+///
+/// It is the closest ancestor containing any of `wide_markers`, else the
+/// closest one containing any of `root_markers`, else the parent directory
+/// itself. A `*.ext` marker is any file with that extension.
+///
+/// Inside a repository, `wide_markers` are looked for up to its root and never
+/// beyond it: a stray solution in a home folder must not become the workspace
+/// of every checkout below it. Without a repository nothing bounds the walk, so
+/// that an unpacked source archive still opens as a whole.
 #[must_use]
-pub fn find_workspace_root(file: &Path, markers: &[&str]) -> PathBuf {
-	let start = start_dir(file);
-	marked_ancestor(start, markers)
+pub fn find_workspace_root(file: &Path, wide_markers: &[&str], root_markers: &[&str]) -> PathBuf {
+	let start = if file.is_dir() {
+		file
+	} else {
+		file.parent().unwrap_or(file)
+	};
+	wide_ancestor(start, wide_markers)
+		.or_else(|| start.ancestors().find(|dir| holds_any(dir, root_markers)))
 		.unwrap_or(start)
 		.to_path_buf()
 }
 
-fn start_dir(file: &Path) -> &Path {
-	if file.is_dir() {
-		file
-	} else {
-		file.parent().unwrap_or(file)
+fn wide_ancestor<'a>(start: &'a Path, markers: &[&str]) -> Option<&'a Path> {
+	if markers.is_empty() {
+		return None;
 	}
+	for dir in start.ancestors() {
+		if holds_any(dir, markers) {
+			return Some(dir);
+		}
+		if dir.join(".git").exists() {
+			return None;
+		}
+	}
+	None
 }
 
-fn marked_ancestor<'a>(start: &'a Path, markers: &[&str]) -> Option<&'a Path> {
-	start
-		.ancestors()
-		.find(|dir| markers.iter().any(|marker| holds(dir, marker)))
-}
-
-fn holds(dir: &Path, marker: &str) -> bool {
-	let Some(suffix) = marker.strip_prefix('*') else {
-		return dir.join(marker).exists();
-	};
-	std::fs::read_dir(dir).is_ok_and(|entries| {
-		entries.flatten().any(|entry| {
-			entry
-				.file_name()
-				.as_encoded_bytes()
-				.ends_with(suffix.as_bytes())
+fn holds_any(dir: &Path, markers: &[&str]) -> bool {
+	markers.iter().any(|marker| {
+		let Some(suffix) = marker.strip_prefix('*') else {
+			return dir.join(marker).exists();
+		};
+		std::fs::read_dir(dir).is_ok_and(|entries| {
+			entries.flatten().any(|entry| {
+				entry
+					.file_name()
+					.as_encoded_bytes()
+					.ends_with(suffix.as_bytes())
+			})
 		})
 	})
 }
@@ -326,8 +360,9 @@ fn command(ov: Option<&ServerOverride>) -> Option<&str> {
 pub enum ServerPreference {
 	/// Supported but disabled globally, by language, or for every candidate.
 	Disabled,
-	/// An explicit command, using the language's workspace markers.
-	Custom(&'static [&'static str]),
+	/// An explicit command, using the workspace markers of the language's first
+	/// eligible builtin, if any.
+	Custom(Option<&'static ServerSpec>),
 	/// The first eligible builtin. Another may be installed on the host instead.
 	Builtin(&'static ServerSpec),
 }
@@ -347,7 +382,7 @@ pub fn preferred_server(lang: &str, config: &LspConfig) -> Option<ServerPreferen
 	}
 	let primary = specs.find(|s| enabled(s, config));
 	Some(if custom {
-		ServerPreference::Custom(primary.map_or(&[".git"][..], |s| s.root_markers))
+		ServerPreference::Custom(primary)
 	} else {
 		primary.map_or(ServerPreference::Disabled, ServerPreference::Builtin)
 	})
@@ -359,27 +394,14 @@ pub(crate) fn server_group(
 	lang: &str,
 	config: &LspConfig,
 ) -> Option<(String, PathBuf)> {
-	let (name, markers) = match preferred_server(lang, config)? {
+	let (name, spec) = match preferred_server(lang, config)? {
 		ServerPreference::Disabled => return None,
-		ServerPreference::Custom(markers) => (format!("custom:{lang}"), markers),
-		ServerPreference::Builtin(spec) => (spec.name.to_owned(), spec.root_markers),
+		ServerPreference::Custom(spec) => (format!("custom:{lang}"), spec),
+		ServerPreference::Builtin(spec) => (spec.name.to_owned(), Some(spec)),
 	};
-	let solution = (lang == "csharp").then(|| solution_dir(file)).flatten();
-	let root = solution.map_or_else(|| find_workspace_root(file, markers), Path::to_path_buf);
-	Some((name, root))
-}
-
-/// The closest folder holding a solution, looked for up to the repository's
-/// root and never beyond it: a stray solution in a home folder must not become
-/// the workspace of every checkout below it.
-#[cfg(native)]
-fn solution_dir(file: &Path) -> Option<&Path> {
-	let start = start_dir(file);
-	let repository = marked_ancestor(start, &[".git"]);
-	start
-		.ancestors()
-		.take_while(|dir| repository.is_none_or(|root| dir.starts_with(root)))
-		.find(|dir| SOLUTION_MARKERS.iter().any(|marker| holds(dir, marker)))
+	let (wide_markers, root_markers) =
+		spec.map_or((&[][..], &[".git"][..]), |s| (s.wide_markers, s.root_markers));
+	Some((name, find_workspace_root(file, wide_markers, root_markers)))
 }
 
 /// Chooses the first installed candidate on the host, then one Zed downloaded
@@ -629,11 +651,11 @@ mod tests {
 		let _ = std::fs::create_dir_all(&nested);
 		std::fs::write(dir.join("Cargo.toml"), "[workspace]\n").unwrap();
 		let file = nested.join("lib.rs");
-		let root = find_workspace_root(&file, &["Cargo.toml", ".git"]);
+		let root = find_workspace_root(&file, &[], &["Cargo.toml", ".git"]);
 		assert_eq!(root, dir);
 		let nearer = nested.parent().unwrap();
 		std::fs::create_dir(nearer.join(".git")).unwrap();
-		assert_eq!(find_workspace_root(&file, &["Cargo.toml", ".git"]), nearer);
+		assert_eq!(find_workspace_root(&file, &[], &["Cargo.toml", ".git"]), nearer);
 		let _ = std::fs::remove_dir_all(&dir);
 	}
 
@@ -727,6 +749,13 @@ mod tests {
 		touch("Stray.sln");
 		assert_eq!(root(&script), at("repo"));
 		assert_eq!(root(&in_project), at("repo/loose/Tool"));
+
+		// Without a repository the closest solution wins however far up it is.
+		touch("unpacked/Tool/Tool.csproj");
+		let unpacked = touch("unpacked/Tool/src/Program.cs");
+		assert_eq!(root(&unpacked), at(""));
+		touch("unpacked/Unpacked.sln");
+		assert_eq!(root(&unpacked), at("unpacked"));
 
 		// A custom command roots the same way.
 		let mut custom = cfg.clone();
