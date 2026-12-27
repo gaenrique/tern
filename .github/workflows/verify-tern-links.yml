@@ -1,0 +1,42 @@
+name: Verify Tern link routing
+on:
+  push:
+    branches: [verify-tern-link-routing]
+permissions:
+  contents: read
+jobs:
+  routing:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: ${{ matrix.os == 'macos-latest' && '2' || '3' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mold mesa-vulkan-drivers libvulkan1 libegl1 libegl-mesa0 libgl1-mesa-dri fonts-dejavu-core
+          echo 'COMPILER_PATH=/usr/libexec/mold' >> "$GITHUB_ENV"
+      - name: Install Rust and fetch test fixtures
+        run: |
+          rustup toolchain install
+          python3 tools/assets/assets.py fetch app/tern/tests/fixtures/update
+      - name: Run Tern's link tests
+        run: |
+          cargo test --locked -p tern --lib -- \
+            view::tests::an_own_link_the_system_hands_over_never_goes_back_to_it \
+            view::tests::plugin_scheme_links_are_never_handed_to_the_system \
+            view::session_link::tests:: view::pair::tests:: \
+            | tee "$RUNNER_TEMP/results"
+          grep -F 'view::tests::an_own_link_the_system_hands_over_never_goes_back_to_it ... ok' "$RUNNER_TEMP/results"
