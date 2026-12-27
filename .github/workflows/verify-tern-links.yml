@@ -4,6 +4,9 @@ on:
     branches: [verify-tern-link-routing]
 permissions:
   contents: read
+concurrency:
+  group: verify-tern-link-routing
+  cancel-in-progress: true
 jobs:
   routing:
     strategy:
